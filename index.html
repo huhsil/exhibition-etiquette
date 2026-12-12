@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>알록달록 미술관 나들이! 전시회 관람 예절 퀴즈</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 가독성이 높은 굵은 고딕 폰트 Noto Sans KR 로드 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      /* 끝음절 하나만 아래로 떨어지는 현상 방지 */
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      transition: background 0.5s ease;
+      overflow-x: hidden;
+    }
+
+    /* 컬러라이즈 팝아트/일러스트 스타일의 굵은 검은 테두리와 그림자 */
+    .pop-card {
+      border: 4px solid #111111;
+      box-shadow: 8px 8px 0px #111111;
+      border-radius: 24px;
+    }
+
+    .pop-card-sm {
+      border: 3px solid #111111;
+      box-shadow: 5px 5px 0px #111111;
+      border-radius: 18px;
+    }
+
+    .pop-btn {
+      border: 4px solid #111111;
+      box-shadow: 6px 6px 0px #111111;
+      border-radius: 20px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .pop-btn:hover:not(:disabled) {
+      transform: translate(-2px, -2px);
+      box-shadow: 8px 8px 0px #111111;
+    }
+
+    .pop-btn:active:not(:disabled) {
+      transform: translate(4px, 4px);
+      box-shadow: 2px 2px 0px #111111;
+    }
+
+    .pop-btn:disabled {
+      cursor: default;
+    }
+
+    /* 오답 흔들림 애니메이션 */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+    .animate-shake {
+      animation: shake 0.45s ease-in-out;
+    }
+
+    /* 정답 통통 튀는 애니메이션 */
+    @keyframes bouncePop {
+      0% { transform: scale(0.95); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+    .animate-bounce-pop {
+      animation: bouncePop 0.35s ease-out;
+    }
+
+    /* 캐릭터 둥실둥실 애니메이션 */
+    @keyframes floatChar {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(1.5deg); }
+    }
+    .animate-float {
+      animation: floatChar 3s ease-in-out infinite;
+    }
+
+    /* 줄간격 및 가독성 최적화 */
+    .readable-title {
+      line-height: 1.35;
+      letter-spacing: -0.02em;
+    }
+    .readable-body {
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+    }
+
+    /* 약속 읽기 강조 효과 */
+    .pledge-active {
+      background-color: #FEF08A !important;
+      transform: scale(1.02);
+      border-color: #111111 !important;
+      box-shadow: 6px 6px 0px #E11D48 !important;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-[#1D4ED8] via-[#6D28D9] to-[#BE185D] text-[#111111] flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- 폭죽/꽃가루 캔버스 -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- 메인 앱 컨테이너 -->
+  <main id="app-container" class="w-full max-w-4xl mx-auto relative z-10">
+    
+    <!-- 상단 유틸리티 바 (효과음 토글 및 홈 버튼) -->
+    <header class="flex justify-between items-center mb-4 px-1">
+      <button id="home-btn" onclick="goHome()" class="hidden pop-btn bg-white px-4 py-2 text-base sm:text-lg font-black flex items-center gap-2">
+        <span>🏠</span>
+        <span>처음으로</span>
+      </button>
+      <div class="ml-auto flex items-center gap-2">
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="pop-btn bg-[#FDE047] px-4 py-2 text-base sm:text-lg font-black flex items-center gap-2" aria-label="소리 켜기 끄기">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label">소리 켜짐</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1. 시작 화면 (Title Screen) -->
+    <section id="start-screen" class="pop-card bg-white p-6 sm:p-10 text-center relative overflow-hidden">
+      <!-- 상단 장식 배지 (컬러라이즈 스타일 흰색 프레임 모티브) -->
+      <div class="inline-block bg-[#111111] text-[#FDE047] px-5 py-2 rounded-full text-base sm:text-lg font-black mb-5 tracking-wide">
+        🎨 컬러풀 미술관 나들이 준비!
+      </div>
+
+      <!-- 메인 타이틀 -->
+      <h1 class="readable-title text-3xl sm:text-5xl font-black text-[#111111] mb-4">
+        알록달록 미술관 나들이!<br />
+        <span class="text-[#2563EB]">전시회 관람 예절 퀴즈</span>
+      </h1>
+
+      <!-- 부제 -->
+      <p class="readable-body text-xl sm:text-2xl font-bold text-[#374151] max-w-2xl mx-auto mb-6">
+        작품도 지키고 친구도 배려하는<br class="sm:hidden" /> 멋진 관람객이 되어보아요!
+      </p>
+
+      <!-- 포스터 스타일 일러스트 배너 SVG (노란 표범, 공작새, 개성 있는 친구들, 열대 잎사귀) -->
+      <div class="w-full max-w-2xl mx-auto my-6 pop-card-sm bg-gradient-to-r from-[#2563EB] via-[#7C3AED] to-[#059669] p-4 sm:p-6 relative overflow-hidden">
+        <svg viewBox="0 0 600 220" class="w-full h-auto animate-float" role="img" aria-label="알록달록한 동물들과 친구들이 함께 있는 미술관 포스터 일러스트">
+          <!-- 배경 열대 잎사귀와 꽃들 -->
+          <path d="M20,220 C10,150 50,110 90,140 C110,90 160,110 150,170 L180,220 Z" fill="#4ADE80" stroke="#111" stroke-width="5"/>
+          <path d="M440,220 C430,130 490,90 530,130 C560,100 595,140 585,220 Z" fill="#22C55E" stroke="#111" stroke-width="5"/>
+          
+          <!-- 포스터 모티브 흰색 프레임 -->
+          <rect x="210" y="15" width="180" height="190" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+
+          <!-- 왼쪽 캐릭터: 노란 표범 (첨부 포스터 오마주) -->
+          <g transform="translate(45, 75)">
+            <path d="M20,85 Q60,65 135,85 Q145,95 130,105 Q60,95 15,105 Z" fill="#FB923C" stroke="#111" stroke-width="4"/>
+            <path d="M25,75 C25,40 100,40 115,65 C128,60 142,72 135,86 C120,95 95,88 85,88 L35,88 Z" fill="#FACC15" stroke="#111" stroke-width="4.5"/>
+            <!-- 표범 무늬 -->
+            <circle cx="55" cy="60" r="3" fill="#111"/>
+            <circle cx="75" cy="56" r="3.5" fill="#111"/>
+            <circle cx="92" cy="63" r="3" fill="#111"/>
+            <circle cx="65" cy="72" r="3" fill="#111"/>
+            <!-- 표범 얼굴 -->
+            <circle cx="116" cy="56" r="5" fill="#111"/>
+            <circle cx="131" cy="58" r="5" fill="#111"/>
+            <circle cx="122" cy="70" r="9" fill="#FDE047" stroke="#111" stroke-width="3.5"/>
+            <circle cx="119" cy="69" r="2" fill="#111"/>
+            <circle cx="126" cy="69" r="2" fill="#111"/>
+            <path d="M119,74 Q123,78 127,74" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- 중앙 캐릭터: 알록달록 모자와 땋은 머리를 한 친구들 (첨부 인물화 오마주) -->
+          <g transform="translate(225, 35)">
+            <!-- 파란 비니 친구 -->
+            <rect x="15" y="105" width="60" height="75" rx="20" fill="#16A34A" stroke="#111" stroke-width="4.5"/>
+            <circle cx="45" cy="80" r="28" fill="#92400E" stroke="#111" stroke-width="4.5"/>
+            <!-- 노란 땋은 머리 -->
+            <path d="M22,75 Q12,110 20,145" fill="none" stroke="#FACC15" stroke-width="11" stroke-linecap="round"/>
+            <path d="M22,75 Q12,110 20,145" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- 파란 모자 -->
+            <path d="M18,68 C18,35 72,35 72,68 Z" fill="#2563EB" stroke="#111" stroke-width="4.5"/>
+            <circle cx="37" cy="80" r="3.5" fill="#FFFFFF"/>
+            <circle cx="53" cy="80" r="3.5" fill="#FFFFFF"/>
+            <path d="M40,92 Q45,97 50,92" fill="none" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+
+            <!-- 빨간 비니 & 노란 얼굴 친구 -->
+            <rect x="82" y="100" width="62" height="80" rx="20" fill="#F97316" stroke="#111" stroke-width="4.5"/>
+            <circle cx="112" cy="72" r="27" fill="#FDE047" stroke="#111" stroke-width="4.5"/>
+            <path d="M86,58 C86,25 138,25 138,58 Z" fill="#E11D48" stroke="#111" stroke-width="4.5"/>
+            <circle cx="104" cy="72" r="3.5" fill="#111"/>
+            <circle cx="120" cy="72" r="3.5" fill="#111"/>
+            <path d="M106,84 Q112,90 118,84" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+
+          <!-- 오른쪽 캐릭터: 화려한 공작새 & 꽃 -->
+          <g transform="translate(430, 50)">
+            <!-- 공작 꼬리 깃털 -->
+            <ellipse cx="85" cy="95" rx="45" ry="55" fill="#FACC15" stroke="#111" stroke-width="4.5"/>
+            <circle cx="70" cy="70" r="9" fill="#2563EB" stroke="#111" stroke-width="3"/>
+            <circle cx="100" cy="75" r="9" fill="#E11D48" stroke="#111" stroke-width="3"/>
+            <circle cx="85" cy="52" r="9" fill="#10B981" stroke="#111" stroke-width="3"/>
+            <!-- 공작 몸통 -->
+            <path d="M55,145 C45,110 55,65 65,65 C75,65 78,95 85,120 L75,145 Z" fill="#7E22CE" stroke="#111" stroke-width="4.5"/>
+            <polygon points="52,68 40,73 53,77" fill="#F97316" stroke="#111" stroke-width="3"/>
+            <circle cx="62" cy="69" r="3" fill="#FFF"/>
+          </g>
+
+          <!-- 전경 알록달록 꽃들 -->
+          <g transform="translate(160, 175)">
+            <circle cx="0" cy="0" r="16" fill="#F472B6" stroke="#111" stroke-width="3.5"/>
+            <circle cx="0" cy="0" r="7" fill="#FDE047" stroke="#111" stroke-width="3"/>
+          </g>
+          <g transform="translate(415, 175)">
+            <circle cx="0" cy="0" r="16" fill="#38BDF8" stroke="#111" stroke-width="3.5"/>
+            <circle cx="0" cy="0" r="7" fill="#FB923C" stroke="#111" stroke-width="3"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 시작 버튼 -->
+      <button onclick="startQuiz()" class="pop-btn bg-[#FACC15] hover:bg-[#FDE047] text-[#111111] text-2xl sm:text-3xl font-black px-10 py-5 w-full sm:w-auto">
+        🚀 퀴즈 시작하기!
+      </button>
+    </section>
+
+    <!-- 2. 퀴즈 진행 화면 (Quiz Screen) -->
+    <section id="quiz-screen" class="hidden">
+      <!-- 상단 진행바 및 점수 카드 -->
+      <div class="pop-card bg-white p-4 sm:p-5 mb-5">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <span id="question-badge" class="bg-[#2563EB] text-white px-4 py-1.5 rounded-full text-lg sm:text-xl font-black border-2 border-[#111]">
+            1번 문제 / 총 8문제
+          </span>
+          <span class="bg-[#FDE047] text-[#111111] px-4 py-1.5 rounded-full text-lg sm:text-xl font-black border-2 border-[#111]">
+            ⭐ 맞힌 개수: <span id="score-display">0</span>개
+          </span>
+        </div>
+        <!-- 프로그레스 바 -->
+        <div class="w-full h-6 bg-[#E5E7EB] rounded-full border-3 border-[#111111] overflow-hidden p-0.5">
+          <div id="progress-bar" class="h-full bg-[#10B981] rounded-full transition-all duration-500" style="width: 12.5%;"></div>
+        </div>
+      </div>
+
+      <!-- 메인 문제 카드 -->
+      <div id="question-card" class="pop-card bg-white p-5 sm:p-8 transition-colors duration-300">
+        <!-- 상단 일러스트 & 질문 영역 -->
+        <div class="flex flex-col md:flex-row items-center gap-5 sm:gap-7 mb-6">
+          <!-- 문항별 맞춤 SVG 일러스트 박스 -->
+          <div id="character-box" class="w-40 h-40 sm:w-48 sm:h-48 shrink-0 pop-card-sm bg-[#FEF08A] flex items-center justify-center p-3 animate-float">
+            <!-- JS에서 SVG 주입 -->
+          </div>
+
+          <!-- 질문 텍스트 -->
+          <div class="flex-1 text-center md:text-left">
+            <div id="q-type-tag" class="inline-block bg-[#111111] text-white text-base sm:text-lg font-black px-3.5 py-1 rounded-xl mb-3">
+              O / X 퀴즈
+            </div>
+            <h2 id="question-text" class="readable-title text-2xl sm:text-3xl md:text-4xl font-black text-[#111111]">
+              여기에 문제가 표시됩니다.
+            </h2>
+          </div>
+        </div>
+
+        <!-- 선택지 버튼 영역 -->
+        <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+          <!-- JS에서 버튼 생성 -->
+        </div>
+
+        <!-- 정답/오답 피드백 및 해설 박스 (선택 후 등장) -->
+        <div id="feedback-box" class="hidden mt-6 pop-card-sm p-5 sm:p-6 animate-bounce-pop">
+          <div class="flex items-center gap-3 mb-2">
+            <span id="feedback-emoji" class="text-3xl sm:text-4xl">🎉</span>
+            <h3 id="feedback-title" class="readable-title text-2xl sm:text-3xl font-black">
+              정답이에요! 최고예요!
+            </h3>
+          </div>
+          <p id="feedback-explanation" class="readable-body text-xl sm:text-2xl font-bold text-[#111111] mb-5">
+            해설 내용이 여기에 나옵니다.
+          </p>
+          <button id="next-btn" onclick="nextQuestion()" class="pop-btn bg-[#2563EB] text-white text-xl sm:text-2xl font-black px-8 py-4 w-full">
+            다음 문제로! 👉
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 마지막 화면: 결과 및 한눈에 보는 전시회 약속 판 (Result & Pledge Screen) -->
+    <section id="result-screen" class="hidden pop-card bg-white p-5 sm:p-9">
+      <!-- 축하 헤더 -->
+      <div class="text-center mb-7">
+        <div class="inline-block bg-[#FACC15] text-[#111111] border-3 border-[#111111] px-5 py-2 rounded-full text-lg sm:text-xl font-black mb-3">
+          🏆 퀴즈 완료! 참 잘했어요!
+        </div>
+        <h2 class="readable-title text-3xl sm:text-5xl font-black text-[#111111] mb-3">
+          우리는 <span class="text-[#E11D48]">최고의 미술관 매너 왕!</span>
+        </h2>
+        <p class="readable-body text-xl sm:text-2xl font-bold text-[#374151]">
+          총 8문제 중 <span id="final-score" class="text-[#2563EB] font-black underline decoration-4">8</span>문제를 맞혔어요!
+        </p>
+      </div>
+
+      <!-- 핵심 기능: 한눈에 보는 우리들의 미술관 약속 판 -->
+      <div class="pop-card-sm bg-[#F8FAFC] p-4 sm:p-7 mb-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b-4 border-[#111111]">
+          <h3 class="readable-title text-2xl sm:text-3xl font-black text-[#111111] flex items-center gap-2">
+            <span>📜</span>
+            <span>우리들의 미술관 약속 8가지</span>
+          </h3>
+          <span class="bg-[#DBEAFE] text-[#1E40AF] border-2 border-[#111111] px-3 py-1 rounded-xl text-base font-black self-start sm:self-auto">
+            👆 한 줄씩 눌러서 다 같이 따라 읽어요!
+          </span>
+        </div>
+
+        <!-- 8가지 약속 리스트 -->
+        <div id="pledge-list" class="grid grid-cols-1 gap-3.5">
+          <!-- JS에서 8개 약속 카드 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 하단 버튼 모음 -->
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <button onclick="highlightAllPledges()" class="pop-btn bg-[#34D399] text-[#111111] text-xl sm:text-2xl font-black px-7 py-4 flex-1">
+          📣 모두 지켰어요! 약속 도장 쾅!
+        </button>
+        <button onclick="restartQuiz()" class="pop-btn bg-[#FDE047] text-[#111111] text-xl sm:text-2xl font-black px-7 py-4 flex-1">
+          🔄 처음부터 다시 하기
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * Web Audio API를 이용한 경쾌한 효과음 생성기 (외부 오디오 파일 없이 즉시 작동)
+     */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type, duration, delay = 0, gainVal = 0.2) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + duration);
+    }
+
+    function playClickSound() {
+      playTone(523.25, 'sine', 0.12, 0, 0.18); // 도
+    }
+
+    function playCorrectSound() {
+      // 경쾌한 딩-동-댕 3화음
+      playTone(523.25, 'triangle', 0.25, 0, 0.25);    // C5
+      playTone(659.25, 'triangle', 0.25, 0.12, 0.25); // E5
+      playTone(783.99, 'triangle', 0.45, 0.24, 0.28); // G5
+    }
+
+    function playWrongSound() {
+      // 부드럽고 친근한 땡 음
+      playTone(261.63, 'sawtooth', 0.22, 0, 0.15);
+      playTone(233.08, 'sawtooth', 0.35, 0.15, 0.15);
+    }
+
+    function playFanfareSound() {
+      // 축하 팡파르
+      const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+      const times = [0, 0.12, 0.24, 0.36, 0.52, 0.66];
+      const durs  = [0.15, 0.15, 0.15, 0.2, 0.15, 0.5];
+      notes.forEach((n, i) => playTone(n, 'triangle', durs[i], times[i], 0.25));
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+      const btn = document.getElementById('sound-toggle-btn');
+      if (soundEnabled) {
+        icon.textContent = '🔊';
+        label.textContent = '소리 켜짐';
+        btn.classList.remove('bg-gray-200');
+        btn.classList.add('bg-[#FDE047]');
+        playClickSound();
+      } else {
+        icon.textContent = '🔇';
+        label.textContent = '소리 꺼짐';
+        btn.classList.remove('bg-[#FDE047]');
+        btn.classList.add('bg-gray-200');
+      }
+    }
+
+    /**
+     * 강릉시립미술관 '컬러라이즈' 포스터 & 일러스트 스타일의 8가지 문항 데이터
+     * 각 문항마다 고유한 비비드 컬러 테마와 커스텀 SVG 캐릭터를 배치
+     */
+    const quizData = [
+      {
+        id: 1,
+        type: 'OX',
+        bgGradient: 'from-[#2563EB] via-[#7C3AED] to-[#DB2777]',
+        cardAccent: '#FEF08A',
+        badgeColor: '#2563EB',
+        question: '전시장에 멋진 그림이 있어요! 너무 예뻐서 손으로 쓰담쓰담 만져보았어요. 괜찮을까요?',
+        correctAnswer: 'X',
+        explanation: '작품은 손으로 만지면 망가질 수 있어요. ‘눈’으로만 예쁘게 봐주세요!',
+        pledgeIcon: '👀',
+        pledgeText: '1. 작품은 손으로 만지지 않고 눈으로만 감상해요.',
+        // 노란 표범 캐릭터 (눈으로 반짝반짝 보는 모습)
+        svg: `
+          <svg viewBox="0 0 160 160" class="w-full h-full">
+            <circle cx="80" cy="80" r="70" fill="#38BDF8" stroke="#111" stroke-width="4"/>
+            <!-- 액자 -->
+            <rect x="30" y="25" width="100" height="75" rx="8" fill="#FFF" stroke="#111" stroke-width="4"/>
+            <circle cx="65" cy="58" r="14" fill="#F43F5E" stroke="#111" stroke-width="3"/>
+            <polygon points="85,78 105,45 120,78" fill="#10B981" stroke="#111" stroke-width="3"/>
+            <!-- 노란 표범 얼굴 -->
+            <circle cx="80" cy="115" r="32" fill="#FACC15" stroke="#111" stroke-width="4"/>
+            <circle cx="54" cy="92" r="10" fill="#FACC15" stroke="#111" stroke-width="4"/>
+            <circle cx="106" cy="92" r="10" fill="#FACC15" stroke="#111" stroke-width="4"/>
+            <!-- 반짝이는 큰 눈 -->
+            <circle cx="68" cy="112" r="7" fill="#FFF" stroke="#111" stroke-width="3"/>
+            <circle cx="68" cy="112" r="3.5" fill="#111"/>
+            <circle cx="92" cy="112" r="7" fill="#FFF" stroke="#111" stroke-width="3"/>
+            <circle cx="92" cy="112" r="3.5" fill="#111"/>
+            <path d="M74,126 Q80,132 86,126" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 2,
+        type: 'OX',
+        bgGradient: 'from-[#059669] via-[#10B981] to-[#0284C7]',
+        cardAccent: '#FBCFE8',
+        badgeColor: '#059669',
+        question: '전시장 안에서는 친구와 이야기할 때 ‘개미 목소리’처럼 작게 소곤소곤 말해야 해요.',
+        correctAnswer: 'O',
+        explanation: '맞아요! 다른 사람들도 조용히 작품을 볼 수 있도록 작고 예쁜 목소리로 이야기해요.',
+        pledgeIcon: '🤫',
+        pledgeText: '2. 전시장에서는 개미 목소리로 소곤소곤 이야기해요.',
+        // 비니를 쓴 친구와 귀여운 개미 캐릭터
+        svg: `
+          <svg viewBox="0 0 160 160" class="w-full h-full">
+            <circle cx="80" cy="80" r="70" fill="#A7F3D0" stroke="#111" stroke-width="4"/>
+            <!-- 빨간 비니 친구 -->
+            <circle cx="72" cy="88" r="36" fill="#FDE047" stroke="#111" stroke-width="4"/>
+            <path d="M38,76 C38,34 106,34 106,76 Z" fill="#E11D48" stroke="#111" stroke-width="4"/>
+            <circle cx="60" cy="86" r="4" fill="#111"/>
+            <circle cx="84" cy="86" r="4" fill="#111"/>
+            <!-- 쉿 손가락 -->
+            <rect x="68" y="96" width="9" height="26" rx="4.5" fill="#FDE047" stroke="#111" stroke-width="3.5"/>
+            <!-- 작은 개미 친구 -->
+            <circle cx="122" cy="122" r="8" fill="#111"/>
+            <circle cx="134" cy="126" r="7" fill="#111"/>
+            <path d="M118,115 L112,106 M124,115 L128,106" stroke="#111" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 3,
+        type: 'OX',
+        bgGradient: 'from-[#EA580C] via-[#F59E0B] to-[#E11D48]',
+        cardAccent: '#DBEAFE',
+        badgeColor: '#EA580C',
+        question: '전시회를 보다가 배가 고파서 가방에서 과자랑 주스를 꺼내 먹었어요. 될까요, 안 될까요?',
+        correctAnswer: 'X',
+        explanation: '전시장 안에서는 음식이나 음료수를 먹으면 안 돼요. 간식은 전시회를 다 보고 밖에서 먹어요!',
+        pledgeIcon: '🚫',
+        pledgeText: '3. 음식물과 음료수는 다 먹고 전시장에 들어가요.',
+        // 줄무늬 호랑이와 간식 금지 표시
+        svg: `
+          <svg viewBox="0 0 160 160" class="w-full h-full">
+            <circle cx="80" cy="80" r="70" fill="#FDBA74" stroke="#111" stroke-width="4"/>
+            <!-- 호랑이 얼굴 -->
+            <circle cx="75" cy="88" r="38" fill="#FACC15" stroke="#111" stroke-width="4"/>
+            <circle cx="46" cy="60" r="11" fill="#FACC15" stroke="#111" stroke-width="4"/>
+            <circle cx="104" cy="60" r="11" fill="#FACC15" stroke="#111" stroke-width="4"/>
+            <!-- 호랑이 줄무늬 -->
+            <path d="M75,52 L75,65 M65,54 L68,64 M85,54 L82,64" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="62" cy="85" r="4.5" fill="#111"/>
+            <circle cx="88" cy="85" r="4.5" fill="#111"/>
+            <polygon points="70,96 80,96 75,103" fill="#FB7185" stroke="#111" stroke-width="2.5"/>
+            <!-- 음료수 아이콘 & 금지 마크 -->
+            <rect x="106" y="96" width="24" height="34" rx="4" fill="#38BDF8" stroke="#111" stroke-width="3.5"/>
+            <line x1="118" y1="84" x2="118" y2="96" stroke="#111" stroke-width="3.5"/>
+            <circle cx="118" cy="113" r="20" fill="none" stroke="#EF4444" stroke-width="5"/>
+            <line x1="104" y1="99" x2="132" y2="127" stroke="#EF4444" stroke-width="5"/>
+          </svg>
+        `
+      },
+      {
+        id: 4,
+        type: 'OX',
+        bgGradient: 'from-[#7C3AED] via-[#4F46E5] to-[#0EA5E9]',
+        cardAccent: '#BBF7D0',
+        badgeColor: '#7C3AED',
+        question: '바닥에 그려진 선(안전선) 밖에서 한 걸음 떨어져서 작품을 구경했어요. 잘한 행동일까요?',
+        correctAnswer: 'O',
+        explanation: '딩동댕! 작품과 한 걸음 거리를 두어야 부딪히지 않고 안전하게 볼 수 있어요.',
+        pledgeIcon: '👣',
+        pledgeText: '4. 안전선 밖에서 작품과 한 걸음 거리를 지켜요.',
+        // 화려한 공작새와 노란 안전선
+        svg: `
+          <svg viewBox="0 0 160 160" class="w-full h-full">
+            <circle cx="80" cy="80" r="70" fill="#C4B5FD" stroke="#111" stroke-width="4"/>
+            <!-- 공작새 캐릭터 -->
+            <circle cx="65" cy="70" r="26" fill="#FACC15" stroke="#111" stroke-width="4"/>
+            <path d="M55,115 C50,85 55,55 65,55 C75,55 80,85 75,115 Z" fill="#7E22CE" stroke="#111" stroke-width="4"/>
+            <polygon points="53,60 41,65 53,69" fill="#F97316" stroke="#111" stroke-width="3"/>
+            <circle cx="62" cy="61" r="3" fill="#FFF"/>
+            <!-- 바닥 안전선 -->
+            <line x1="20" y1="125" x2="140" y2="125" stroke="#FACC15" stroke-width="8" stroke-dasharray="14 8"/>
+            <line x1="20" y1="125" x2="140" y2="125" stroke="#111" stroke-width="2"/>
+          </svg>
+        `
+      },
+      {
+        id: 5,
+        type: 'CHOICE',
+        bgGradient: 'from-[#16A34A] via-[#0D9488] to-[#2563EB]',
+        cardAccent: '#FDE047',
+        badgeColor: '#16A34A',
+        question: '전시장에 들어갈 때 우리의 발걸음은 어떻게 움직여야 할까요?',
+        options: [
+          { label: '① 쿵쿵! 쌩쌩! 빠르게 달리기', value: '1', emoji: '🏃💨' },
+          { label: '② 사뿐사뿐! 천천히 걸어가기', value: '2', emoji: '🚶✨' }
+        ],
+        correctAnswer: '2',
+        explanation: '뛰어가다 다른 사람이나 작품에 쿵! 부딪힐 수 있어요. 사뿐사뿐 걸어 다녀요.',
+        pledgeIcon: '👟',
+        pledgeText: '5. 전시장 안에서는 뛰지 않고 사뿐사뿐 걸어요.',
+        // 파란 비니와 노란 땋은 머리 친구가 사뿐사뿐 걷는 모습
+        svg: `
+          <svg viewBox="0 0 160 160" class="w-full h-full">
+            <circle cx="80" cy="80" r="70" fill="#6EE7B7" stroke="#111" stroke-width="4"/>
+            <circle cx="80" cy="70" r="30" fill="#92400E" stroke="#111" stroke-width="4"/>
+            <path d="M50,62 C50,28 110,28 110,62 Z" fill="#2563EB" stroke="#111" stroke-width="4"/>
+            <circle cx="70" cy="70" r="3.5" fill="#FFF"/>
+            <circle cx="90" cy="70" r="3.5" fill="#FFF"/>
+            <path d="M73,82 Q80,88 87,82" fill="none" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+            <!-- 사뿐사뿐 발자국 -->
+            <ellipse cx="62" cy="124" rx="12" ry="7" fill="#FACC15" stroke="#111" stroke-width="3.5"/>
+            <ellipse cx="98" cy="116" rx="12" ry="7" fill="#F43F5E" stroke="#111" stroke-width="3.5"/>
+          </svg>
+        `
+      },
+      {
+        id: 6,
+        type: 'CHOICE',
+        bgGradient: 'from-[#DB2777] via-[#9333EA] to-[#4338CA]',
+        cardAccent: '#A5F3FC',
+        badgeColor: '#DB2777',
+        question: '전시장에서 내 휴대폰이나 스마트워치 소리는 어떻게 해두어야 할까요?',
+        options: [
+          { label: '① 삐리리릭! 아주 큰 벨소리', value: '1', emoji: '📢🔔' },
+          { label: '② 쉿! 소리가 안 나는 무음(진동)', value: '2', emoji: '📵🤫' }
+        ],
+        correctAnswer: '2',
+        explanation: '갑작스러운 벨소리는 다른 사람을 깜짝 놀라게 해요. 들어가기 전에 미리 무음으로 바꿔요!',
+        pledgeIcon: '📵',
+        pledgeText: '6. 휴대폰과 스마트워치는 미리 무음(진동)으로 해요.',
+        // 갈색 모자를 쓴 개성 있는 친구와 무음 휴대폰
+        svg: `
+          <svg viewBox="0 0 160 160" class="w-full h-full">
+            <circle cx="80" cy="80" r="70" fill="#F9A8D4" stroke="#111" stroke-width="4"/>
+            <!-- 카우보이 모자 친구 -->
+            <circle cx="72" cy="86" r="30" fill="#FBCFE8" stroke="#111" stroke-width="4"/>
+            <ellipse cx="72" cy="58" rx="44" ry="11" fill="#78350F" stroke="#111" stroke-width="4"/>
+            <path d="M48,58 C48,32 96,32 96,58 Z" fill="#78350F" stroke="#111" stroke-width="4"/>
+            <circle cx="62" cy="84" r="3.5" fill="#111"/>
+            <circle cx="82" cy="84" r="3.5" fill="#111"/>
+            <path d="M66,96 Q72,101 78,96" fill="none" stroke="#E11D48" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- 휴대폰 아이콘 -->
+            <rect x="105" y="75" width="28" height="46" rx="6" fill="#38BDF8" stroke="#111" stroke-width="4"/>
+            <text x="119" y="104" text-anchor="middle" font-size="16" font-weight="900" fill="#111">Zzz</text>
+          </svg>
+        `
+      },
+      {
+        id: 7,
+        type: 'CHOICE',
+        bgGradient: 'from-[#0284C7] via-[#059669] to-[#65A30D]',
+        cardAccent: '#FED7AA',
+        badgeColor: '#0284C7',
+        question: '멋진 작품 앞에서 기념사진을 찍고 싶어요! 어떻게 해야 할까요?',
+        options: [
+          { label: '① 사진 찍어도 되는 곳인지 표시를 먼저 확인해요.', value: '1', emoji: '📷✅' },
+          { label: '② 아무 곳에서나 번쩍번쩍 플래시를 켜고 찍어요.', value: '2', emoji: '⚡📸' }
+        ],
+        correctAnswer: '1',
+        explanation: '사진 촬영 금지 표시가 있으면 찍지 않고, 찍을 수 있는 곳에서도 눈이 부신 플래시는 꼭 꺼주세요!',
+        pledgeIcon: '📷',
+        pledgeText: '7. 사진 촬영 표시를 확인하고 플래시는 꼭 꺼요.',
+        // 노란 모자 쓴 친구와 카메라
+        svg: `
+          <svg viewBox="0 0 160 160" class="w-full h-full">
+            <circle cx="80" cy="80" r="70" fill="#BAE6FD" stroke="#111" stroke-width="4"/>
+            <circle cx="80" cy="72" r="30" fill="#FB923C" stroke="#111" stroke-width="4"/>
+            <path d="M52,60 C52,32 108,32 108,60 Z" fill="#FACC15" stroke="#111" stroke-width="4"/>
+            <circle cx="70" cy="70" r="3.5" fill="#111"/>
+            <circle cx="90" cy="70" r="3.5" fill="#111"/>
+            <!-- 카메라 -->
+            <rect x="52" y="92" width="56" height="36" rx="8" fill="#2563EB" stroke="#111" stroke-width="4"/>
+            <circle cx="80" cy="110" r="11" fill="#FDE047" stroke="#111" stroke-width="3.5"/>
+          </svg>
+        `
+      },
+      {
+        id: 8,
+        type: 'CHOICE',
+        bgGradient: 'from-[#E11D48] via-[#F97316] to-[#FACC15]',
+        cardAccent: '#E0E7FF',
+        badgeColor: '#E11D48',
+        question: '내가 보고 싶은 작품 앞에 다른 사람이 먼저 보고 있어요. 어떻게 할까요?',
+        options: [
+          { label: '① "비켜주세요!" 하고 밀치고 앞으로 가요.', value: '1', emoji: '😤💥' },
+          { label: '② 뒤에서 줄을 서서 내 차례가 올 때까지 기다려요.', value: '2', emoji: '🧍🧍‍♀️😊' }
+        ],
+        correctAnswer: '2',
+        explanation: '차례차례 줄을 서서 기다리면 우리 모두 즐겁게 작품을 볼 수 있어요!',
+        pledgeIcon: '🤝',
+        pledgeText: '8. 줄을 서서 내 차례가 올 때까지 기다려요.',
+        // 여러 명의 컬러풀한 친구들이 나란히 줄 서 있는 모습 (첨부 이미지2 오마주)
+        svg: `
+          <svg viewBox="0 0 160 160" class="w-full h-full">
+            <circle cx="80" cy="80" r="70" fill="#FEF08A" stroke="#111" stroke-width="4"/>
+            <!-- 친구 1 -->
+            <circle cx="48" cy="75" r="20" fill="#F472B6" stroke="#111" stroke-width="3.5"/>
+            <rect x="32" y="96" width="32" height="35" rx="10" fill="#2563EB" stroke="#111" stroke-width="3.5"/>
+            <circle cx="43" cy="74" r="2.5" fill="#111"/>
+            <circle cx="53" cy="74" r="2.5" fill="#111"/>
+            <!-- 친구 2 -->
+            <circle cx="82" cy="72" r="21" fill="#FDE047" stroke="#111" stroke-width="3.5"/>
+            <rect x="65" y="94" width="34" height="37" rx="10" fill="#16A34A" stroke="#111" stroke-width="3.5"/>
+            <circle cx="76" cy="71" r="2.5" fill="#111"/>
+            <circle cx="88" cy="71" r="2.5" fill="#111"/>
+            <!-- 친구 3 -->
+            <circle cx="116" cy="75" r="20" fill="#FB923C" stroke="#111" stroke-width="3.5"/>
+            <rect x="100" y="96" width="32" height="35" rx="10" fill="#E11D48" stroke="#111" stroke-width="3.5"/>
+            <circle cx="111" cy="74" r="2.5" fill="#111"/>
+            <circle cx="121" cy="74" r="2.5" fill="#111"/>
+          </svg>
+        `
+      }
+    ];
+
+    // 상태 변수
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    // DOM 참조
+    const startScreen = document.getElementById('start-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultScreen = document.getElementById('result-screen');
+    const homeBtn = document.getElementById('home-btn');
+
+    function startQuiz() {
+      playClickSound();
+      currentIndex = 0;
+      score = 0;
+      startScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      quizScreen.classList.remove('hidden');
+      homeBtn.classList.remove('hidden');
+      renderQuestion();
+    }
+
+    function goHome() {
+      playClickSound();
+      quizScreen.classList.add('hidden');
+      resultScreen.classList.add('hidden');
+      homeBtn.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+      document.body.className = 'bg-gradient-to-br from-[#1D4ED8] via-[#6D28D9] to-[#BE185D] text-[#111111] flex flex-col items-center justify-center p-3 sm:p-6';
+    }
+
+    function restartQuiz() {
+      startQuiz();
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const q = quizData[currentIndex];
+
+      // 배경 테마 변경
+      document.body.className = `bg-gradient-to-br ${q.bgGradient} text-[#111111] flex flex-col items-center justify-center p-3 sm:p-6`;
+
+      // 상단 진행률 & 점수 업데이트
+      document.getElementById('question-badge').textContent = `${q.id}번 문제 / 총 ${quizData.length}문제`;
+      document.getElementById('question-badge').style.backgroundColor = q.badgeColor;
+      document.getElementById('score-display').textContent = score;
+      const progressPercent = ((currentIndex + 1) / quizData.length) * 100;
+      document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+      // 캐릭터 박스 & SVG 주입
+      const charBox = document.getElementById('character-box');
+      charBox.style.backgroundColor = q.cardAccent;
+      charBox.innerHTML = q.svg;
+
+      // 문제 유형 태그 & 질문 텍스트
+      const typeTag = document.getElementById('q-type-tag');
+      typeTag.textContent = q.type === 'OX' ? '⭕❌ O / X 퀴즈' : '✌️ 둘 중 하나 골라요!';
+      document.getElementById('question-text').textContent = q.question;
+
+      // 피드백 박스 숨김
+      const feedbackBox = document.getElementById('feedback-box');
+      feedbackBox.classList.add('hidden');
+
+      // 선택지 렌더링
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = '';
+
+      if (q.type === 'OX') {
+        optionsContainer.className = 'grid grid-cols-2 gap-4 sm:gap-6';
+        
+        // O 버튼
+        const btnO = document.createElement('button');
+        btnO.className = 'pop-btn bg-[#DBEAFE] hover:bg-[#BFDBFE] py-6 sm:py-8 px-4 flex flex-col items-center justify-center gap-2';
+        btnO.innerHTML = `
+          <span class="text-5xl sm:text-7xl font-black text-[#2563EB]">⭕</span>
+          <span class="text-2xl sm:text-3xl font-black text-[#111111]">맞아요 (O)</span>
+        `;
+        btnO.onclick = () => handleAnswer('O', btnO);
+
+        // X 버튼
+        const btnX = document.createElement('button');
+        btnX.className = 'pop-btn bg-[#FEE2E2] hover:bg-[#FECACA] py-6 sm:py-8 px-4 flex flex-col items-center justify-center gap-2';
+        btnX.innerHTML = `
+          <span class="text-5xl sm:text-7xl font-black text-[#E11D48]">❌</span>
+          <span class="text-2xl sm:text-3xl font-black text-[#111111]">안 돼요 (X)</span>
+        `;
+        btnX.onclick = () => handleAnswer('X', btnX);
+
+        optionsContainer.appendChild(btnO);
+        optionsContainer.appendChild(btnX);
+      } else {
+        optionsContainer.className = 'grid grid-cols-1 gap-4';
+        q.options.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.className = 'pop-btn bg-[#F8FAFC] hover:bg-[#FEF9C3] p-5 sm:p-6 text-left flex items-center gap-4';
+          btn.innerHTML = `
+            <span class="text-3xl sm:text-4xl shrink-0">${opt.emoji}</span>
+            <span class="readable-title text-xl sm:text-2xl md:text-3xl font-black text-[#111111]">${opt.label}</span>
+          `;
+          btn.onclick = () => handleAnswer(opt.value, btn);
+          optionsContainer.appendChild(btn);
+        });
+      }
+    }
+
+    function handleAnswer(selectedValue, clickedBtn) {
+      if (answered) return;
+      answered = true;
+
+      const q = quizData[currentIndex];
+      const isCorrect = selectedValue === q.correctAnswer;
+      const allBtns = document.querySelectorAll('#options-container button');
+      allBtns.forEach(b => b.disabled = true);
+
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackEmoji = document.getElementById('feedback-emoji');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackExp = document.getElementById('feedback-explanation');
+      const nextBtn = document.getElementById('next-btn');
+
+      feedbackBox.classList.remove('hidden', 'bg-[#DCFCE7]', 'bg-[#FFEDD5]');
+
+      if (isCorrect) {
+        score++;
+        document.getElementById('score-display').textContent = score;
+        playCorrectSound();
+        launchConfetti(45);
+
+        clickedBtn.classList.remove('bg-[#DBEAFE]', 'bg-[#FEE2E2]', 'bg-[#F8FAFC]');
+        clickedBtn.classList.add('bg-[#4ADE80]', 'animate-bounce-pop');
+
+        feedbackBox.classList.add('bg-[#DCFCE7]');
+        feedbackEmoji.textContent = '🎉';
+        feedbackTitle.textContent = '딩동댕! 정답이에요!';
+        feedbackTitle.className = 'readable-title text-2xl sm:text-3xl font-black text-[#15803D]';
+      } else {
+        playWrongSound();
+        clickedBtn.classList.remove('bg-[#DBEAFE]', 'bg-[#FEE2E2]', 'bg-[#F8FAFC]');
+        clickedBtn.classList.add('bg-[#FDA4AF]', 'animate-shake');
+
+        feedbackBox.classList.add('bg-[#FFEDD5]');
+        feedbackEmoji.textContent = '💡';
+        feedbackTitle.textContent = '아쉬워요! 다시 한 번 알아볼까요?';
+        feedbackTitle.className = 'readable-title text-2xl sm:text-3xl font-black text-[#C2410C]';
+      }
+
+      feedbackExp.textContent = q.explanation;
+      nextBtn.textContent = currentIndex === quizData.length - 1 ? '우리들의 약속 보러 가기! 🏆' : '다음 문제로! 👉';
+    }
+
+    function nextQuestion() {
+      playClickSound();
+      if (currentIndex < quizData.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        showResultScreen();
+      }
+    }
+
+    function showResultScreen() {
+      quizScreen.classList.add('hidden');
+      resultScreen.classList.remove('hidden');
+      document.body.className = 'bg-gradient-to-br from-[#2563EB] via-[#7C3AED] to-[#059669] text-[#111111] flex flex-col items-center justify-center p-3 sm:p-6';
+
+      document.getElementById('final-score').textContent = score;
+      playFanfareSound();
+      launchConfetti(90);
+
+      // 8가지 전시회 약속 판 렌더링
+      const pledgeList = document.getElementById('pledge-list');
+      pledgeList.innerHTML = '';
+
+      const rowColors = [
+        'bg-[#DBEAFE]', 'bg-[#DCFCE7]', 'bg-[#FEF3C7]', 'bg-[#FCE7F3]',
+        'bg-[#E0E7FF]', 'bg-[#CCFBF1]', 'bg-[#FFEDD5]', 'bg-[#F3E8FF]'
+      ];
+
+      quizData.forEach((item, idx) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `pop-card-sm ${rowColors[idx % rowColors.length]} p-4 sm:p-5 text-left flex items-center justify-between gap-4 transition-all duration-200 cursor-pointer w-full`;
+        card.innerHTML = `
+          <div class="flex items-center gap-3.5 sm:gap-4">
+            <span class="text-3xl sm:text-4xl shrink-0 bg-white w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-3 border-[#111111] flex items-center justify-center">
+              ${item.pledgeIcon}
+            </span>
+            <span class="readable-title text-xl sm:text-2xl font-black text-[#111111]">
+              ${item.pledgeText}
+            </span>
+          </div>
+          <span class="pledge-check text-2xl sm:text-3xl shrink-0 opacity-30 transition-opacity">
+            ✅
+          </span>
+        `;
+
+        card.onclick = () => {
+          playClickSound();
+          // 기존 강조 해제 후 현재 항목 강조 (아이들과 한 줄씩 짚어가며 읽을 때 유용)
+          document.querySelectorAll('#pledge-list button').forEach(el => el.classList.remove('pledge-active'));
+          card.classList.add('pledge-active');
+          const checkIcon = card.querySelector('.pledge-check');
+          checkIcon.classList.remove('opacity-30');
+          checkIcon.classList.add('opacity-100');
+        };
+
+        pledgeList.appendChild(card);
+      });
+    }
+
+    function highlightAllPledges() {
+      playFanfareSound();
+      launchConfetti(70);
+      const cards = document.querySelectorAll('#pledge-list button');
+      cards.forEach((card, i) => {
+        setTimeout(() => {
+          card.classList.add('pledge-active');
+          const checkIcon = card.querySelector('.pledge-check');
+          checkIcon.classList.remove('opacity-30');
+          checkIcon.classList.add('opacity-100');
+        }, i * 120);
+      });
+    }
+
+    /**
+     * 축하 폭죽/꽃가루 애니메이션 (Canvas)
+     */
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti(count = 50) {
+      const colors = ['#FACC15', '#2563EB', '#E11D48', '#10B981', '#F97316', '#A855F7'];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: window.innerWidth / 2 + (Math.random() - 0.5) * 200,
+          y: window.innerHeight / 2,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.8) * 18 - 4,
+          size: Math.random() * 10 + 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 100
+        });
+      }
+      if (!animId) {
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.45; // 중력
+        p.rotation += p.vRot;
+        p.life -= 1.2;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+        ctx.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+        ctx.restore();
+      });
+
+      particles = particles.filter(p => p.life > 0 && p.y < canvas.height + 50);
+
+      if (particles.length > 0) {
+        animId = requestAnimationFrame(animateConfetti);
+      } else {
+        animId = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+  </script>
+</body>
+</html>
